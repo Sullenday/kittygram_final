@@ -1,0 +1,51 @@
+version: '3.8'
+
+volumes:
+  pg_data:
+  static:
+  media:
+
+services:
+  db:
+    image: postgres:13
+    container_name: db
+    env_file: .env
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    restart: always
+
+  backend:
+    image: kittygram_backend
+    container_name: backend
+    build: ./backend/
+    env_file: .env
+    depends_on:
+      - db
+    volumes:
+      - static:/backend_static
+      - media:/app/media
+    restart: always
+
+  frontend:
+    image: kittygram_frontend
+    container_name: frontend
+    build: ./frontend/
+    command: cp -r /app/build/. /static/
+    volumes:
+      - static:/static
+    restart: "no"
+
+  gateway:
+    image: kittygram_gateway
+    container_name: gateway
+    build: ./nginx/
+    env_file: .env
+    depends_on:
+      - backend
+      - frontend
+    ports:
+      - "9000:80"
+    volumes:
+      - static:/static
+      - media:/media
+    restart: always
